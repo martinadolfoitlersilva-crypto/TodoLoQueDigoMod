@@ -38,7 +38,7 @@ public class VoiceListener {
     long now=System.currentTimeMillis();
     if(w.equals(lastWord) && now-lastTime<3000) return;
     lastWord=w; lastTime=now;
-    System.out.println("[TodoLoQueDigo] Escuche: "+w);
+    TodoLoQueDigo.LOG.info("[TodoLoQueDigo] Escuche: "+w);
     Minecraft mc=Minecraft.getInstance();
     mc.execute(()->{ if(mc.player!=null){
       mc.player.displayClientMessage(Component.literal(w.toUpperCase()),true);
@@ -49,10 +49,11 @@ public class VoiceListener {
   }
  }
  public static void start(){
+  TodoLoQueDigo.LOG.info("[TodoLoQueDigo] Partiendo escucha...");
   Thread t=new Thread(()->{
    try{
     File modelDir=new File(Minecraft.getInstance().gameDirectory,"vosk-model");
-    if(!modelDir.exists()){ System.out.println("[TodoLoQueDigo] Falta carpeta vosk-model"); return; }
+    if(!modelDir.exists()){ TodoLoQueDigo.LOG.info("[TodoLoQueDigo] Falta carpeta vosk-model"); return; }
     LibVosk.setLogLevel(LogLevel.WARNINGS);
     Model model=new Model(modelDir.getAbsolutePath());
     String grammar="[\""+String.join("\",\"",WORDS.keySet())+"\",\"[unk]\"]";
@@ -64,17 +65,17 @@ public class VoiceListener {
     for(Mixer.Info mi:AudioSystem.getMixerInfo()){
      Mixer mixer=AudioSystem.getMixer(mi);
      if(!mixer.isLineSupported(info)) continue;
-     System.out.println("[TodoLoQueDigo] Microfono posible: "+mi.getName());
+     TodoLoQueDigo.LOG.info("[TodoLoQueDigo] Microfono posible: "+mi.getName());
      if(mi.getName().toLowerCase().contains("usb")){
       mic=(TargetDataLine)mixer.getLine(info);
-      System.out.println("[TodoLoQueDigo] Usando microfono: "+mi.getName());
+      TodoLoQueDigo.LOG.info("[TodoLoQueDigo] Usando microfono: "+mi.getName());
       break;
      }
      if(mic==null) mic=(TargetDataLine)mixer.getLine(info);
     }
     if(mic==null) mic=(TargetDataLine)AudioSystem.getLine(info);
     mic.open(fmt); mic.start();
-    System.out.println("[TodoLoQueDigo] Escuchando...");
+    TodoLoQueDigo.LOG.info("[TodoLoQueDigo] Escuchando...");
     byte[] buf=new byte[4096];
     while(true){
      int n=mic.read(buf,0,buf.length);
@@ -82,7 +83,7 @@ public class VoiceListener {
      if(rec.acceptWaveForm(buf,n)) check(rec.getResult());
      else check(rec.getPartialResult());
     }
-   }catch(Exception e){ System.out.println("[TodoLoQueDigo] ERROR"); e.printStackTrace(); }
+   }catch(Throwable e){ TodoLoQueDigo.LOG.error("[TodoLoQueDigo] ERROR GRAVE", e); }
   },"TodoLoQueDigo-Voice");
   t.setDaemon(true); t.start();
  }
