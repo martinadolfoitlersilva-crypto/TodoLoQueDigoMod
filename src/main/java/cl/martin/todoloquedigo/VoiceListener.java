@@ -8,6 +8,7 @@ import java.io.File;
 import java.util.*;
 public class VoiceListener {
  static final Map<String,String> WORDS=new LinkedHashMap<>();
+ static long lastTime=0; static String lastWord="";
  static{
   WORDS.put("dia","time set day"); WORDS.put("noche","time set night");
   WORDS.put("pico","give @s minecraft:diamond_pickaxe");
@@ -31,6 +32,22 @@ public class VoiceListener {
   WORDS.put("curar","effect give @s minecraft:instant_health 1 10");
   WORDS.put("volar","effect give @s minecraft:levitation 5 1");
  }
+ static void check(String json){
+  for(String w:WORDS.keySet()){
+   if(json.contains("\""+w+"\"")){
+    long now=System.currentTimeMillis();
+    if(w.equals(lastWord) && now-lastTime<3000) return;
+    lastWord=w; lastTime=now;
+    System.out.println("[TodoLoQueDigo] Escuche: "+w);
+    Minecraft mc=Minecraft.getInstance();
+    mc.execute(()->{ if(mc.player!=null){
+      mc.player.displayClientMessage(Component.literal(w.toUpperCase()),true);
+      mc.player.connection.sendCommand(WORDS.get(w));
+    }});
+    return;
+   }
+  }
+ }
  public static void start(){
   Thread t=new Thread(()->{
    try{
@@ -41,27 +58,31 @@ public class VoiceListener {
     String grammar="[\""+String.join("\",\"",WORDS.keySet())+"\",\"[unk]\"]";
     Recognizer rec=new Recognizer(model,16000,grammar);
     AudioFormat fmt=new AudioFormat(16000,16,1,true,false);
-    TargetDataLine mic=(TargetDataLine)AudioSystem.getLine(new DataLine.Info(TargetDataLine.class,fmt));
+    DataLine.Info info=new DataLine.Info(TargetDataLine.class,fmt);
+    TargetDataLine mic=null;
+    // Elegir el microfono USB, no el primero que encuentre Java
+    for(Mixer.Info mi:AudioSystem.getMixerInfo()){
+     Mixer mixer=AudioSystem.getMixer(mi);
+     if(!mixer.isLineSupported(info)) continue;
+     System.out.println("[TodoLoQueDigo] Microfono posible: "+mi.getName());
+     if(mi.getName().toLowerCase().contains("usb")){
+      mic=(TargetDataLine)mixer.getLine(info);
+      System.out.println("[TodoLoQueDigo] Usando microfono: "+mi.getName());
+      break;
+     }
+     if(mic==null) mic=(TargetDataLine)mixer.getLine(info);
+    }
+    if(mic==null) mic=(TargetDataLine)AudioSystem.getLine(info);
     mic.open(fmt); mic.start();
+    System.out.println("[TodoLoQueDigo] Escuchando...");
     byte[] buf=new byte[4096];
     while(true){
      int n=mic.read(buf,0,buf.length);
-     if(rec.acceptWaveForm(buf,n)){
-      String json=rec.getResult();
-      for(String w:WORDS.keySet()){
-       if(json.contains("\""+w+"\"")){
-        Minecraft mc=Minecraft.getInstance();
-        mc.execute(()->{
-         if(mc.player!=null){
-          mc.player.displayClientMessage(Component.literal(w.toUpperCase()),true);
-          mc.player.connection.sendCommand(WORDS.get(w));
-         }
-        });
-       }
-      }
-     }
+     if(n<=0) continue;
+     if(rec.acceptWaveForm(buf,n)) check(rec.getResult());
+     else check(rec.getPartialResult());
     }
-   }catch(Exception e){ e.printStackTrace(); }
+   }catch(Exception e){ System.out.println("[TodoLoQueDigo] ERROR"); e.printStackTrace(); }
   },"TodoLoQueDigo-Voice");
   t.setDaemon(true); t.start();
  }
