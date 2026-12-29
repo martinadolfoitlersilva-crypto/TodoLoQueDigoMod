@@ -1,0 +1,13 @@
+
+plugins { id 'java'; id 'net.minecraftforge.gradle' version '[6.0,6.2)' }
+group='cl.martin'; version='1.0.0'; archivesBaseName='todoloquedigo'
+java.toolchain.languageVersion=JavaLanguageVersion.of(17)
+minecraft { mappings channel:'official', version:'1.20.1' }
+repositories { mavenCentral(); maven { url='https://maven.minecraftforge.net/' } }
+dependencies {
+ minecraft 'net.minecraftforge:forge:1.20.1-47.3.0'
+ implementation 'com.alphacephei:vosk:0.3.45'
+ jarJar(group:'com.alphacephei', name:'vosk', version:'[0.3.45,0.4)') { jarJar.pin(it, '0.3.45') }
+}
+jar { manifest { attributes(['Specification-Title':'todoloquedigo','Implementation-Version':version]) } }
+jar.finalizedBy('reobfJar')

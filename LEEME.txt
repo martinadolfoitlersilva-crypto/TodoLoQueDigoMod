@@ -1,0 +1,1 @@
+1. Sube esta carpeta a un repo de GitHub\n2. Actions > Build Mod > Run workflow\n3. Descarga el artefacto todoloquedigo-jar\n4. Pega el .jar en mods (Forge 1.20.1)\n5. Deja la carpeta vosk-model en la carpeta del perfil voicemod\n6. Mundo con trucos activados\n
